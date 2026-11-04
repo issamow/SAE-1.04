@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Questions 2 à 5 - SAÉ S1.04 - Groupe 102</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">SAÉ S1.04 - BDD KDou</div>
+        <nav>
+            <ul>
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="analyses.html" class="actif">Questions 2 à 5</a></li>
+                <li><a href="indicateurs.html">Indicateurs individuels</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Questions obligatoires (Partie II - 2 à 5)</h1>
+        <p class="intro">
+            Voici les quatre requêtes communes. Pour chacune : la question posée, la requête Access, le résultat réel de la base, et ce qu'on peut en dire pour KDou.
+        </p>
+
+        <!-- Question 2 -->
+        <section>
+            <h2>Question 2 - Chiffre d'affaires avec les fournisseurs de l'UE</h2>
+            <p><strong>Demande :</strong></p>
+            <p>KDou veut savoir quel chiffre d'affaires elle a réalisé, depuis le début, avec des fournisseurs situés dans l'Union européenne.</p>
+            
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT ROUND(SUM(DC.Quantité * P.CoutAchat * C.CoefMarge * (1 - DC.[Remise (%)]))) AS CA_Total_UE
+FROM (((Pays AS Pay
+INNER JOIN Fournisseur AS F ON Pay.NoPays = F.NoPays)
+INNER JOIN Produit AS P ON F.NoFour = P.NoFour)
+INNER JOIN DetailCommande AS DC ON P.RefProd = DC.[Réf produit])
+INNER JOIN Categorie AS C ON P.CodeCateg = C.CodeCateg
+WHERE Pay.UE = "Membre";</code></pre>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Zone des fournisseurs</th>
+                        <th scope="col">Chiffre d'affaires (€)</th>
+                        <th scope="col">Part du total (%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Fournisseurs de l'UE (France comprise)</td>
+                        <td>2 754 530 €</td>
+                        <td>55,5 %</td>
+                    </tr>
+                    <tr>
+                        <td>Fournisseurs hors UE</td>
+                        <td>2 208 860 €</td>
+                        <td>44,5 %</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Total KDou</strong></td>
+                        <td><strong>4 963 390 €</strong></td>
+                        <td><strong>100 %</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Analyse :</strong></p>
+            <p>
+                Sur l'ensemble de la période, KDou a réalisé 4 963 390 € de chiffre d'affaires. Un peu plus de la moitié (2 754 530 €, soit 55,5 %) vient de fournisseurs de l'UE, France comprise. Si on met la France de côté, le reste de l'UE représente 1 971 574 €.
+            </p>
+            <p>
+                Les fournisseurs hors UE pèsent quand même 44,5 % des ventes. Arrêter de s'approvisionner hors d'Europe d'un seul coup ferait donc perdre presque la moitié du chiffre d'affaires. Pour réduire les distances sans se fragiliser, il vaut mieux faire grandir la part européenne petit à petit.
+            </p>
+        </section>
+
+        <!-- Question 3 -->
+        <section>
+            <h2>Question 3 - Ventes annuelles des Desserts et des Boissons</h2>
+            <p><strong>Demande :</strong></p>
+            <p>Dans une réflexion sur la santé, KDou veut connaître le montant des ventes de chaque année pour les catégories "Desserts" et "Boissons".</p>
+            
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT YEAR(Cmd.DateCde) AS Annee, C.NomCateg,
+       ROUND(SUM(DC.Quantité * P.CoutAchat * C.CoefMarge * (1 - DC.[Remise (%)]))) AS CA_Annuel
+FROM (((Commande AS Cmd
+INNER JOIN DetailCommande AS DC ON Cmd.[N° commande] = DC.[N° commande])
+INNER JOIN Produit AS P ON DC.[Réf produit] = P.RefProd)
+INNER JOIN Categorie AS C ON P.CodeCateg = C.CodeCateg)
+WHERE C.NomCateg = "Desserts" OR C.NomCateg = "Boissons"
+GROUP BY YEAR(Cmd.DateCde), C.NomCateg
+ORDER BY YEAR(Cmd.DateCde) ASC, C.NomCateg ASC;</code></pre>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Période</th>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">CA réel (€)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>2020 (à partir de fin juillet)</td>
+                        <td>Boissons</td>
+                        <td>115 224 €</td>
+                    </tr>
+                    <tr>
+                        <td>2020 (à partir de fin juillet)</td>
+                        <td>Desserts</td>
+                        <td>53 998 €</td>
+                    </tr>
+                    <tr>
+                        <td>2021 (année complète)</td>
+                        <td>Boissons</td>
+                        <td>913 374 €</td>
+                    </tr>
+                    <tr>
+                        <td>2021 (année complète)</td>
+                        <td>Desserts</td>
+                        <td>491 935 €</td>
+                    </tr>
+                    <tr>
+                        <td>2022 (5 commandes seulement)</td>
+                        <td>Boissons</td>
+                        <td>438 €</td>
+                    </tr>
+                    <tr>
+                        <td>2022 (5 commandes seulement)</td>
+                        <td>Desserts</td>
+                        <td>952 €</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Analyse :</strong></p>
+            <p>
+                En 2021, la seule année complète, les boissons ont rapporté 913 374 € et les desserts 491 935 €, soit plus de 1,4 million d'euros à eux deux. Ce sont donc deux rayons importants pour KDou, et les supprimer pour "faire plus sain" coûterait très cher.
+            </p>
+            <p>
+                Les chiffres de 2020 et de 2022 sont beaucoup plus bas, mais il ne faut pas y voir une baisse des ventes : la base ne couvre qu'une partie de ces années. Pour comparer sérieusement l'évolution, il faudrait des données sur des années entières.
+            </p>
+            <p>
+                Pour aller dans le sens de la démarche santé, KDou a plutôt intérêt à améliorer l'offre à l'intérieur de ces catégories (boissons moins sucrées, desserts plus légers) qu'à les retirer.
+            </p>
+        </section>
+
+        <!-- Question 4 -->
+        <section>
+            <h2>Question 4 - Produits carnés jamais commandés</h2>
+            <p><strong>Demande :</strong></p>
+            <p>Combien de produits de la catégorie "Viandes" n'ont jamais été commandés ?</p>
+            
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT COUNT(*) AS NbProduitsNonCommandes
+FROM Produit AS P
+INNER JOIN Categorie AS C ON P.CodeCateg = C.CodeCateg
+WHERE C.NomCateg = "Viandes"
+  AND P.RefProd NOT IN (
+      SELECT DISTINCT DC.[Réf produit]
+      FROM DetailCommande AS DC
+  );</code></pre>
+
+            <p><strong>Résultat :</strong></p>
+            <p>Access renvoie <strong>2</strong>.</p>
+
+            <p><strong>Analyse :</strong></p>
+            <p>
+                La catégorie "Viandes" compte 8 produits, et 2 d'entre eux n'ont jamais été commandés : la Terrine Andouilloux (référence 145) et le Paté de Campagne au Pommeau (référence 150). Cela fait un quart du rayon qui ne se vend pas du tout. KDou peut se demander s'il faut retirer ces deux produits du catalogue ou, au contraire, les mettre en avant pour voir s'ils trouvent des clients.
+            </p>
+        </section>
+
+        <!-- Question 5 -->
+        <section>
+            <h2>Question 5 - Clients pilotes et clients partenaires</h2>
+            <p><strong>Demande :</strong></p>
+            <p>Certains clients sont "pilotes" d'autres clients, leurs "partenaires". KDou se demande si un client pilote passe autant de commandes que ses partenaires.</p>
+            
+            <p><strong>Remarque sur la méthode SQL :</strong></p>
+            <p>
+                Pour comparer correctement les commandes d'un pilote à celles de ses partenaires, la requête nécessite deux étapes sous Access : d'abord créer une requête enregistrée nommée <code>NbCmdClient</code> qui compte le total de commandes par client, puis faire une auto-jointure sur <code>Clientele</code> en reliant le <code>CodeCli</code> du pilote au <code>CodeCliPart</code> de ses partenaires.
+            </p>
+
+            <p><strong>Étape 1 : Requête enregistrée [NbCmdClient] :</strong></p>
+            <pre><code>SELECT Clientele.CodeCli, Clientele.Societe, COUNT(Commande.[N° commande]) AS NbCmd
+FROM Clientele
+LEFT JOIN Commande ON Clientele.CodeCli = Commande.CodeCli
+GROUP BY Clientele.CodeCli, Clientele.Societe;</code></pre>
+
+            <p><strong>Étape 2 : Requête de comparaison finale :</strong></p>
+            <pre><code>SELECT Pilote.Societe AS Pilote,
+       NbCmdPilote.NbCmd AS CmdPilote,
+       SUM(NbCmdPart.NbCmd) AS TotalCmdPartenaires,
+       COUNT(Part.CodeCli) AS NbPartenaires
+FROM ((Clientele AS Pilote
+INNER JOIN NbCmdClient AS NbCmdPilote ON Pilote.CodeCli = NbCmdPilote.CodeCli)
+INNER JOIN Clientele AS Part ON Pilote.CodeCli = Part.CodeCliPart)
+INNER JOIN NbCmdClient AS NbCmdPart ON Part.CodeCli = NbCmdPart.CodeCli
+GROUP BY Pilote.Societe, NbCmdPilote.NbCmd
+ORDER BY NbCmdPilote.NbCmd DESC;</code></pre>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Pilote</th>
+                        <th scope="col">Commandes du pilote</th>
+                        <th scope="col">Commandes de tous ses partenaires</th>
+                        <th scope="col">Nombre de partenaires</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Chez Bouxou</td>
+                        <td>42</td>
+                        <td>75</td>
+                        <td>2</td>
+                    </tr>
+                    <tr>
+                        <td>Bistro gare</td>
+                        <td>41</td>
+                        <td>20</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <td>Pâtes à succès</td>
+                        <td>37</td>
+                        <td>0</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <td>Table nantaise</td>
+                        <td>34</td>
+                        <td>22</td>
+                        <td>2</td>
+                    </tr>
+                    <tr>
+                        <td>Crêperie de la gare</td>
+                        <td>32</td>
+                        <td>43</td>
+                        <td>1</td>
+                    </tr>
+                    <tr>
+                        <td>Le Nostradamu</td>
+                        <td>17</td>
+                        <td>76</td>
+                        <td>4</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Analyse :</strong></p>
+            <p>
+                Aucun pilote n'a exactement le même nombre de commandes que l'ensemble de ses partenaires. Pour trois pilotes (Table nantaise, Pâtes à succès, Bistro gare) le pilote commande plus que ses partenaires réunis ; pour les trois autres (Chez Bouxou, Crêperie de la gare, Le Nostradamu), c'est l'inverse.
+            </p>
+            <p>
+                En moyenne, un pilote passe 33,8 commandes contre 21,5 pour un partenaire, donc les pilotes commandent plus que les partenaires pris un par un. Mais les écarts sont très variables : Le Nostradamu n'a que 17 commandes alors que ses 4 partenaires en cumulent 76, et le partenaire de Pâtes à succès n'en a aucune.
+            </p>
+            <p>
+                Si on compare un pilote à chacun de ses partenaires séparément, un seul cas est à égalité : Le Nostradamu et Petite Épicerie ont 17 commandes chacun.
+            </p>
+            <p>
+                Conclusion pour KDou : le statut de pilote ne garantit pas une plus grosse activité. Le réseau fonctionne, mais certains partenaires pourraient être davantage encouragés à commander.
+            </p>
+        </section>
+    </main>
+
+    <footer>
+        <p>BUT Informatique 1ère année - SAÉ S1.04 - Année 2026-2027</p>
+        <p>IUT de Paris - Rives de Seine - Université Paris Cité</p>
+        <p>Groupe 102 : Issam Cherifi, Thomas Edeline, Mehdi Benchenouf, Olhi Rahman</p>
+    </footer>
+
+</body>
+</html>

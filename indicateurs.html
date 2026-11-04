@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Indicateurs individuels - SAÉ S1.04 - Groupe 102</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <div class="logo">SAÉ S1.04 - BDD KDou</div>
+        <nav>
+            <ul>
+                <li><a href="index.html">Accueil</a></li>
+                <li><a href="analyses.html">Questions 2 à 5</a></li>
+                <li><a href="indicateurs.html" class="actif">Indicateurs individuels</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <h1>Indicateurs individuels</h1>
+        <p class="intro">
+            Chaque indicateur répond à un enjeu de KDou : rentabilité, offre écologique ou emballages. Pour chacun : l'objectif, l'intérêt pour l'entreprise, la requête Access, le résultat et la conclusion.
+        </p>
+
+        <!-- CHERIFI Issam -->
+        <section>
+            <h2>Indicateur de CHERIFI Issam - Rentabilité selon l'origine des fournisseurs</h2>
+            <p><strong>Objectif de la requête :</strong></p>
+            <p>Séparer les fournisseurs en trois zones (France, reste de l'UE, hors UE) et, pour chacune, calculer le nombre de lignes de commande, le chiffre d'affaires, la marge brute et le taux de marge.</p>
+            
+            <p><strong>Intérêt pour KDou :</strong></p>
+            <p>KDou veut être plus écologique sans perdre en rentabilité. Cet indicateur permet de vérifier si les produits français rapportent mieux que les produits importés de loin, et de voir ce qu'on risquerait en réduisant les achats hors UE.</p>
+
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT IIF(Pay.PaysFR = "France", "France (Circuit court)",
+       IIF(Pay.UE = "Membre", "Europe UE (hors France)",
+       "Hors UE (Import lointain)")) AS ZoneGeo,
+       COUNT(*) AS NbLignes,
+       ROUND(SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]))) AS ChiffreAffaires,
+       ROUND(SUM(DC.Quantité * (P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]) - P.CoutAchat))) AS MargeBrute,
+       ROUND(100 * SUM(DC.Quantité * (P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]) - P.CoutAchat)) 
+             / SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)])) , 1) AS TauxMarge
+FROM (((DetailCommande AS DC
+INNER JOIN Produit AS P ON DC.[Réf produit] = P.RefProd)
+INNER JOIN Categorie AS Cat ON P.CodeCateg = Cat.CodeCateg)
+INNER JOIN Fournisseur AS F ON P.NoFour = F.NoFour)
+INNER JOIN Pays AS Pay ON F.NoPays = Pay.NoPays
+GROUP BY IIF(Pay.PaysFR = "France", "France (Circuit court)",
+         IIF(Pay.UE = "Membre", "Europe UE (hors France)",
+         "Hors UE (Import lointain)"))
+ORDER BY 5 DESC;</code></pre>
+
+            <p><em>Juste pour information : On utilise IIF pour fabriquer les trois zones. Access n'accepte pas d'alias dans le GROUP BY, donc l'expression IIF est répétée. Vérification : 222 + 981 + 1 501 = 2 704 lignes, aucune ligne n'est perdue. La marge brute d'une ligne est la quantité x (prix de vente après remise - coût d'achat), avec prix de vente = CoutAchat x CoefMarge x (1 - Remise).</em></p>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Zone géographique</th>
+                        <th scope="col">Nb Lignes</th>
+                        <th scope="col">Chiffre d'Affaires (€)</th>
+                        <th scope="col">Marge Brute (€)</th>
+                        <th scope="col">Taux de marge (%)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>France (Circuit court)</td>
+                        <td>222</td>
+                        <td>782 956 €</td>
+                        <td>425 997 €</td>
+                        <td>54,4 %</td>
+                    </tr>
+                    <tr>
+                        <td>Hors UE (Import lointain)</td>
+                        <td>1 501</td>
+                        <td>2 208 860 €</td>
+                        <td>1 018 069 €</td>
+                        <td>46,1 %</td>
+                    </tr>
+                    <tr>
+                        <td>Europe UE (hors France)</td>
+                        <td>981</td>
+                        <td>1 971 574 €</td>
+                        <td>896 548 €</td>
+                        <td>45,5 %</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Conclusion :</strong></p>
+            <p>
+                Les produits français ont le meilleur taux de marge, 54,4 %, soit environ 8 points de plus que les produits importés (46,1 % hors UE, 45,5 % pour le reste de l'UE). Pourtant, ils ne représentent que 15,8 % du chiffre d'affaires, et seulement 11 produits du catalogue sur 109 viennent de France.
+            </p>
+            <p>
+                KDou a donc intérêt à développer son offre française : meilleure marge, moins de transport. En revanche, il ne faut pas couper les achats hors UE, qui apportent encore plus d'un million d'euros de marge brute (1 018 069 €). La bonne stratégie est de faire monter les produits français progressivement.
+            </p>
+        </section>
+
+        <!-- EDELINE Thomas -->
+        <section>
+            <h2>Indicateur de EDELINE Thomas - Produits "bio" des fournisseurs de l'UE</h2>
+            <p><strong>Objectif de la requête :</strong></p>
+            <p>Lister les produits dont le nom contient "bio" et dont le fournisseur est dans l'Union européenne, avec le fournisseur, le pays et le coût d'achat.</p>
+            
+            <p><strong>Intérêt pour KDou :</strong></p>
+            <p>KDou veut développer une image plus écologique. Repérer les produits bio venus d'Europe permettrait de monter une offre bio sans transport lointain.</p>
+
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT Produit.NomProd, Fournisseur.Societe, Pays.PaysFR, Produit.CoutAchat
+FROM ((Pays
+INNER JOIN Fournisseur ON Pays.NoPays = Fournisseur.NoPays)
+INNER JOIN Produit ON Fournisseur.NoFour = Produit.NoFour)
+WHERE Pays.UE = "Membre" AND Produit.NomProd LIKE "*bio*";</code></pre>
+            <p><strong>Résultat réel :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Nom du produit</th>
+                        <th scope="col">Fournisseur</th>
+                        <th scope="col">Pays</th>
+                        <th scope="col">Coût d'achat</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Mascarpone Fabioli</td>
+                        <td>Dolci e Sapori s.r.l.</td>
+                        <td>Italie</td>
+                        <td>240 €</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Conclusion :</strong></p>
+            <p>
+                La requête renvoie un seul produit, et c'est un faux positif : "Fabioli" contient les lettres "bio" (c'est un nom de marque), mais rien n'indique que ce mascarpone soit un produit bio. Autrement dit, le catalogue actuel ne contient aucun produit bio venant de l'UE. Le seul produit qui se dit biologique est "Uncle Bob's Organic Dried Pears", un produit américain, donc hors UE (on ne le voit qu'en cherchant "*organic*").
+            </p>
+            <p>
+                Pour KDou, c'est plutôt une piste de développement : si l'entreprise veut une offre bio européenne, il faudra la construire en cherchant de nouveaux fournisseurs. Et pour la requête, il faudrait chercher aussi "organic" et vérifier le résultat à la main, parce que le nom d'un produit n'est pas une certification bio.
+            </p>
+        </section>
+
+        <!-- BENCHENOUF Mehdi -->
+        <section>
+            <h2>Indicateur de BENCHENOUF Mehdi</h2>
+            <p><em>(Cette section sera complétée par Mehdi avec son indicateur personnel réel.)</em></p>
+        </section>
+
+        <!-- RAHMAN Olhi -->
+        <section>
+            <h2>Indicateur de RAHMAN Olhi</h2>
+            <p><em>(Cette section sera complétée par Olhi avec son indicateur personnel réel.)</em></p>
+        </section>
+    </main>
+
+    <footer>
+        <p>BUT Informatique 1ère année - SAÉ S1.04 - Année 2026-2027</p>
+        <p>IUT de Paris - Rives de Seine - Université Paris Cité</p>
+        <p>Groupe 102 : Issam Cherifi, Thomas Edeline, Mehdi Benchenouf, Olhi Rahman</p>
+    </footer>
+
+</body>
+</html>
