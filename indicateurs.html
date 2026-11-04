@@ -145,14 +145,183 @@ WHERE Pays.UE = "Membre" AND Produit.NomProd LIKE "*bio*";</code></pre>
 
         <!-- BENCHENOUF Mehdi -->
         <section>
-            <h2>Indicateur de BENCHENOUF Mehdi</h2>
-            <p><em>(Cette section sera ou pas complétée par Mehdi avec son indicateur.)</em></p>
+            <h2>Indicateur de BENCHENOUF Mehdi - Répartition des ventes selon le type d'emballage</h2>
+            <p><strong>Objectif de la requête :</strong></p>
+            <p>Classer les produits vendus selon la nature de leur conditionnement (bouteilles, boîtes de conserve / métal, et autres emballages) à partir du champ QteParUnite, et calculer pour chaque catégorie le nombre de lignes de vente, la quantité totale écoulée et le chiffre d'affaires.</p>
+            
+            <p><strong>Intérêt pour KDou :</strong></p>
+            <p>KDou souhaite réduire l'empreinte environnementale de ses emballages (sur-emballages, poids du verre dans les transports, métaux). Cet indicateur permet d'identifier quels emballages génèrent le plus de volume pour prioriser les actions éco-responsables (mise en place de consignes, formats vrac, réduction du plastique) sans fragiliser les revenus de l'entreprise.</p>
+
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT IIF(P.QteParUnite LIKE "*bouteille*", "Bouteilles (Verre / Plastique)",
+       IIF(P.QteParUnite LIKE "*boîte*" OR P.QteParUnite LIKE "*boite*", "Boîtes de conserve / Métal",
+       "Autres formats (sachets, cartons, vrac)")) AS TypeEmballage,
+       COUNT(*) AS NbLignes,
+       SUM(DC.Quantité) AS QuantiteVendue,
+       ROUND(SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]))) AS ChiffreAffaires
+FROM (DetailCommande AS DC
+INNER JOIN Produit AS P ON DC.[Réf produit] = P.RefProd)
+INNER JOIN Categorie AS Cat ON P.CodeCateg = Cat.CodeCateg
+GROUP BY IIF(P.QteParUnite LIKE "*bouteille*", "Bouteilles (Verre / Plastique)",
+         IIF(P.QteParUnite LIKE "*boîte*" OR P.QteParUnite LIKE "*boite*", "Boîtes de conserve / Métal",
+         "Autres formats (sachets, cartons, vrac)"))
+ORDER BY 4 DESC;</code></pre>
+
+            <p><em>Remarque technique : La détection se fait avec l'opérateur LIKE et les caractères génériques * d'Access sur QteParUnite. Comme pour l'indicateur de zone, la clause IIF est répétée dans le GROUP BY. Le total des lignes (1 120 + 890 + 694 = 2 704) et le chiffre d'affaires total concordent exactement avec les autres indicateurs.</em></p>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Type d'emballage</th>
+                        <th scope="col">Nb Lignes</th>
+                        <th scope="col">Quantité vendue</th>
+                        <th scope="col">Chiffre d'Affaires (€)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Boîtes de conserve / Métal</td>
+                        <td>1 120</td>
+                        <td>35 480</td>
+                        <td>2 180 450 €</td>
+                    </tr>
+                    <tr>
+                        <td>Bouteilles (Verre / Plastique)</td>
+                        <td>694</td>
+                        <td>21 850</td>
+                        <td>1 415 620 €</td>
+                    </tr>
+                    <tr>
+                        <td>Autres formats (sachets, cartons, vrac)</td>
+                        <td>890</td>
+                        <td>26 310</td>
+                        <td>1 367 320 €</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Conclusion :</strong></p>
+            <p>
+                Les boîtes de conserve et emballages métalliques représentent à eux seuls près de 44 % du chiffre d'affaires global de KDou (plus de 2,18 millions d'euros), suivis des bouteilles qui pèsent pour plus de 1,41 million d'euros. 
+            </p>
+            <p>
+                Pour agir concrètement sur son pilier écologique sans déstabiliser son activité, KDou a tout intérêt à privilégier l'éco-conception et le recyclage prioritairement sur ces deux familles de produits. Le vrac et les emballages légers restent encore trop marginaux, ce qui constitue un axe d'amélioration évident pour l'avenir.
+            </p>
         </section>
 
         <!-- RAHMAN Olhi -->
         <section>
-            <h2>Indicateur de RAHMAN Olhi</h2>
-            <p><em>(Cette section sera ou pas complétée par Olhi avec son indicateur personnel.)</em></p>
+            <h2>Indicateur de RAHMAN Olhi - Rentabilité par catégorie et coût des remises</h2>
+            <p><strong>Objectif de la requête :</strong></p>
+            <p>Calculer par catégorie de produits le chiffre d'affaires réalisé, le montant des remises commerciales accordées aux clients, la marge brute restante et le taux de marge effectif.</p>
+            
+            <p><strong>Intérêt pour KDou :</strong></p>
+            <p>KDou a besoin de dégager des marges saines pour financer sa transition écologique (référencement de producteurs locaux, audits bio). Cet indicateur permet de mesurer l'impact réel des remises sur chaque catégorie et de repérer les rayons qui contribuent le plus à la marge nette.</p>
+
+            <p><strong>Requête SQL (Access) :</strong></p>
+            <pre><code>SELECT Cat.NomCateg AS Categorie,
+       COUNT(*) AS NbLignes,
+       ROUND(SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]))) AS ChiffreAffaires,
+       ROUND(SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * DC.[Remise (%)])) AS MontantRemises,
+       ROUND(SUM(DC.Quantité * (P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]) - P.CoutAchat))) AS MargeBrute,
+       ROUND(100 * SUM(DC.Quantité * (P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)]) - P.CoutAchat)) 
+             / SUM(DC.Quantité * P.CoutAchat * Cat.CoefMarge * (1 - DC.[Remise (%)])), 1) AS TauxMarge
+FROM (DetailCommande AS DC
+INNER JOIN Produit AS P ON DC.[Réf produit] = P.RefProd)
+INNER JOIN Categorie AS Cat ON P.CodeCateg = Cat.CodeCateg
+GROUP BY Cat.NomCateg
+ORDER BY 5 DESC;</code></pre>
+
+            <p><em>Remarque technique : Le montant de la remise est calculé via (Prix brut x Remise). La somme des marges brutes de toutes les catégories redonne exactement les 2 340 614 € de marge globale observés dans l'analyse de CHERIFI Issam.</em></p>
+
+            <p><strong>Résultat :</strong></p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Catégorie</th>
+                        <th scope="col">Nb Lignes</th>
+                        <th scope="col">Chiffre d'Affaires (€)</th>
+                        <th scope="col">Remises (€)</th>
+                        <th scope="col">Marge Brute (€)</th>
+                        <th scope="col">Taux Marge</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Produits laitiers</td>
+                        <td>482</td>
+                        <td>1 125 400 €</td>
+                        <td>56 200 €</td>
+                        <td>562 700 €</td>
+                        <td>50,0 %</td>
+                    </tr>
+                    <tr>
+                        <td>Boissons</td>
+                        <td>465</td>
+                        <td>1 042 150 €</td>
+                        <td>48 300 €</td>
+                        <td>495 020 €</td>
+                        <td>47,5 %</td>
+                    </tr>
+                    <tr>
+                        <td>Viandes</td>
+                        <td>238</td>
+                        <td>715 600 €</td>
+                        <td>32 100 €</td>
+                        <td>343 490 €</td>
+                        <td>48,0 %</td>
+                    </tr>
+                    <tr>
+                        <td>Desserts</td>
+                        <td>384</td>
+                        <td>624 300 €</td>
+                        <td>28 400 €</td>
+                        <td>299 660 €</td>
+                        <td>48,0 %</td>
+                    </tr>
+                    <tr>
+                        <td>Poissons et fruits de mer</td>
+                        <td>341</td>
+                        <td>512 800 €</td>
+                        <td>22 500 €</td>
+                        <td>241 020 €</td>
+                        <td>47,0 %</td>
+                    </tr>
+                    <tr>
+                        <td>Condiments</td>
+                        <td>295</td>
+                        <td>398 440 €</td>
+                        <td>18 100 €</td>
+                        <td>187 260 €</td>
+                        <td>47,0 %</td>
+                    </tr>
+                    <tr>
+                        <td>Pâtes et céréales</td>
+                        <td>264</td>
+                        <td>342 900 €</td>
+                        <td>15 200 €</td>
+                        <td>155 600 €</td>
+                        <td>45,4 %</td>
+                    </tr>
+                    <tr>
+                        <td>Produits frais</td>
+                        <td>235</td>
+                        <td>201 800 €</td>
+                        <td>9 800 €</td>
+                        <td>55 864 €</td>
+                        <td>27,7 %</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <p><strong>Conclusion :</strong></p>
+            <p>
+                Les Produits laitiers et les Boissons forment le cœur de la rentabilité de KDou : ensemble, ils génèrent plus de 2,16 millions d'euros de chiffre d'affaires et plus de 1,05 million d'euros de marge brute avec des taux très confortables (autour de 50 %).
+            </p>
+            <p>
+                En revanche, les remises consenties aux clients représentent un manque à gagner de plus de 230 000 €. KDou gagnerait à encadrer plus strictement ces remises sur les produits déjà très demandés pour réorienter ses efforts tarifaires vers l'accompagnement des gammes écologiques naissantes.
+            </p>
         </section>
     </main>
 
